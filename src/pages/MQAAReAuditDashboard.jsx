@@ -269,13 +269,14 @@ export default function MQAAReAuditDashboard() {
 
             const prevRatio = prev ? prev.ratio : null;
             const presRatio = pres ? pres.ratio : null;
+            const prevPercent = prev ? prev.percent : null;
+            const presPercent = pres ? pres.percent : null;
 
-            // Trend
+            // Trend based on displayed rounded percentages
             let trend = "Sustain";
-            if (prevRatio !== null && presRatio !== null) {
-                const diff = presRatio - prevRatio;
-                if (diff > 0.005) trend = "Better";
-                else if (diff < -0.005) trend = "Worse";
+            if (prevPercent !== null && presPercent !== null) {
+                if (presPercent > prevPercent) trend = "Better";
+                else if (presPercent < prevPercent) trend = "Worse";
                 else trend = "Sustain";
             }
 
@@ -286,10 +287,10 @@ export default function MQAAReAuditDashboard() {
             return {
                 section: sec,
                 prevRatio,
-                prevPercent: prev ? prev.percent : null,
+                prevPercent,
                 prevRating,
                 presRatio,
-                presPercent: pres ? pres.percent : null,
+                presPercent,
                 presRating,
                 trend,
             };
@@ -300,12 +301,13 @@ export default function MQAAReAuditDashboard() {
     const overallComparison = useMemo(() => {
         const prevOverall = previousSummary.count > 0 ? previousSummary.overall : null;
         const presOverall = presentSummary.count > 0 ? presentSummary.overall : null;
+        const prevPercent = prevOverall !== null ? Math.round(prevOverall * 100) : null;
+        const presPercent = presOverall !== null ? Math.round(presOverall * 100) : null;
 
         let trend = "Sustain";
-        if (prevOverall !== null && presOverall !== null) {
-            const diff = presOverall - prevOverall;
-            if (diff > 0.005) trend = "Better";
-            else if (diff < -0.005) trend = "Worse";
+        if (prevPercent !== null && presPercent !== null) {
+            if (presPercent > prevPercent) trend = "Better";
+            else if (presPercent < prevPercent) trend = "Worse";
             else trend = "Sustain";
         }
 
@@ -313,8 +315,8 @@ export default function MQAAReAuditDashboard() {
         const presRating = customPresRatings["OVERALL"] || suggestRating(presOverall);
 
         return {
-            prevPercent: prevOverall !== null ? Math.round(prevOverall * 100) : null,
-            presPercent: presOverall !== null ? Math.round(presOverall * 100) : null,
+            prevPercent,
+            presPercent,
             prevRating,
             presRating,
             trend,

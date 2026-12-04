@@ -34,8 +34,9 @@ function setCell(xml, cellRef, value, type = "num", style = null) {
         newCell = `<c r="${cellRef}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${escaped}</t></is></c>`;
     } else if (type === "formula") {
         const fEscaped = escapeXml(value.formula || value);
-        const vVal = value.value !== undefined ? `<v>${value.value}</v>` : "";
-        newCell = `<c r="${cellRef}"${sAttr}><f>${fEscaped}</f>${vVal}</c>`;
+        const vVal = value.value !== undefined ? `<v>${escapeXml(value.value)}</v>` : "";
+        const tAttr = value.isString ? ` t="str"` : "";
+        newCell = `<c r="${cellRef}"${sAttr}${tAttr}><f>${fEscaped}</f>${vVal}</c>`;
     } else {
         if (value === "N/A" || value === "" || value === null || value === undefined || isNaN(value)) {
             if (value === "N/A") {
@@ -122,16 +123,23 @@ export async function exportReAuditExcel({
             prevCount++;
         }
 
-        // Ratings & Trend
+        // Ratings & Trend (auto-calculated via Excel formula comparing Present F vs Previous D)
         if (previousRatings[sec.id]) {
             sheetXml = setCell(sheetXml, `E${row}`, previousRatings[sec.id], "inlineStr");
         }
         if (presentRatings[sec.id]) {
             sheetXml = setCell(sheetXml, `G${row}`, presentRatings[sec.id], "inlineStr");
         }
-        if (trends[sec.id]) {
-            sheetXml = setCell(sheetXml, `H${row}`, trends[sec.id], "inlineStr");
-        }
+        sheetXml = setCell(
+            sheetXml,
+            `H${row}`,
+            {
+                formula: `IF(OR(D${row}="",F${row}=""),"Sustain",IF(ROUND(F${row}*100,0)>ROUND(D${row}*100,0),"Better",IF(ROUND(F${row}*100,0)<ROUND(D${row}*100,0),"Worse","Sustain")))`,
+                value: trends[sec.id] || "Sustain",
+                isString: true,
+            },
+            "formula"
+        );
     });
 
     // Overall Row 26
@@ -144,9 +152,16 @@ export async function exportReAuditExcel({
     if (presentRatings["OVERALL"]) {
         sheetXml = setCell(sheetXml, "G26", presentRatings["OVERALL"], "inlineStr");
     }
-    if (trends["OVERALL"]) {
-        sheetXml = setCell(sheetXml, "H26", trends["OVERALL"], "inlineStr");
-    }
+    sheetXml = setCell(
+        sheetXml,
+        "H26",
+        {
+            formula: `IF(OR(D26="",F26=""),"Sustain",IF(ROUND(F26*100,0)>ROUND(D26*100,0),"Better",IF(ROUND(F26*100,0)<ROUND(D26*100,0),"Worse","Sustain")))`,
+            value: trends["OVERALL"] || "Sustain",
+            isString: true,
+        },
+        "formula"
+    );
 
     // 3. Detail rows for each Section
     const imagesToEmbed = []; // { targetRow, buffer, ext }
@@ -273,6 +288,19 @@ export async function exportReAuditExcel({
     }
 
     zip.file("xl/worksheets/sheet1.xml", sheetXml);
+
+    const wbFile = zip.file("xl/workbook.xml");
+    if (wbFile) {
+        let wbXml = await wbFile.async("text");
+        if (wbXml.includes("<calcPr")) {
+            if (!wbXml.includes("fullCalcOnLoad")) {
+                wbXml = wbXml.replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ');
+            } else {
+                wbXml = wbXml.replace(/fullCalcOnLoad="0"/g, 'fullCalcOnLoad="1"');
+            }
+            zip.file("xl/workbook.xml", wbXml);
+        }
+    }
 
     const outBuffer = await zip.generateAsync({
         type: "arraybuffer",
