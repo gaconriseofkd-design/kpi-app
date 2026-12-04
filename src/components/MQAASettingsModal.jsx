@@ -358,9 +358,63 @@ export default function MQAASettingsModal({
         }
     };
 
+    const handleMoveCriteriaItem = async (index, direction) => {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= currentCriteria.length) return;
+
+        const reordered = [...currentCriteria];
+        const [movedItem] = reordered.splice(index, 1);
+        reordered.splice(targetIndex, 0, movedItem);
+
+        // Optimistic UI update with clean sequential sort_order
+        const normalized = reordered.map((c, idx) => ({
+            ...c,
+            sort_order: (idx + 1) * 10,
+        }));
+        setCurrentCriteria(normalized);
+
+        try {
+            const hasStatic = normalized.some((c) => String(c.id).startsWith("static-"));
+            if (hasStatic) {
+                const rowsToInsert = normalized.map((c, idx) => {
+                    const isNA = c.maxScore === "N/A";
+                    return {
+                        section_id: currentDbSectionId,
+                        no: c.no,
+                        label: c.label,
+                        sub_label: c.subLabel,
+                        is_header: Boolean(c.isCritical),
+                        max_score: isNA ? -1 : (Number(c.maxScore) || 4),
+                        sort_order: (idx + 1) * 10,
+                    };
+                });
+                await supabase.from("mqaa_patrol_criteria").delete().eq("section_id", currentDbSectionId);
+                const { error } = await supabase.from("mqaa_patrol_criteria").insert(rowsToInsert);
+                if (error) throw error;
+                fetchCriteria(currentDbSectionId, formMode, currentSectionId);
+            } else {
+                const updates = normalized
+                    .filter((c, idx) => currentCriteria[idx]?.id !== c.id || currentCriteria[idx]?.sort_order !== c.sort_order)
+                    .map((c) =>
+                        supabase
+                            .from("mqaa_patrol_criteria")
+                            .update({ sort_order: c.sort_order })
+                            .eq("id", c.id)
+                    );
+                const results = await Promise.all(updates);
+                const firstErr = results.find((r) => r.error)?.error;
+                if (firstErr) throw firstErr;
+            }
+        } catch (err) {
+            console.error("Move criteria error:", err);
+            alert("Lỗi di chuyển vị trí tiêu chí: " + err.message);
+            fetchCriteria(currentDbSectionId, formMode, currentSectionId);
+        }
+    };
+
     // Restore from Excel
     const handleSyncSectionFromExcel = async () => {
-        const formTitle = formMode === "re_audit" ? "MQAA TÁI ĐÁNH GIÁ (10 công đoạn)" : "MQAA Patrol thường";
+        const formTitle = formMode === "re_audit" ? "MQAA TÁI ĐÁNH GIÁ (11 công đoạn)" : "MQAA Patrol thường";
         if (!confirm(`Khôi phục danh sách tiêu chí chuẩn từ file Excel ${formTitle} cho section "${currentSectionId}"?`)) return;
 
         setLoadingCriteria(true);
@@ -895,7 +949,25 @@ export default function MQAASettingsModal({
                                                         )}
                                                     </div>
 
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleMoveCriteriaItem(idx, -1)}
+                                                            disabled={idx === 0}
+                                                            title="Di chuyển lên"
+                                                            className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 text-xs font-black rounded-lg transition"
+                                                        >
+                                                            ↑
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleMoveCriteriaItem(idx, 1)}
+                                                            disabled={idx === currentCriteria.length - 1}
+                                                            title="Di chuyển xuống"
+                                                            className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 text-xs font-black rounded-lg transition"
+                                                        >
+                                                            ↓
+                                                        </button>
                                                         <button
                                                             onClick={() => handleEditCriteriaItem(item)}
                                                             className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition"
