@@ -11,6 +11,7 @@ const OFFICIAL_SECTION_ORDER = [
     "Moulding (Hot-Press)",
     "Lean line DC",
     "Lean line Molded",
+    "Stockfit line",
     "Logo WIP Inventory Management",
     "Cutting Die and Board Managemen",
     "Laboratory"
@@ -119,6 +120,9 @@ export default function MQAASettingsModal({
 
         if (data) {
             const valid = data.filter((s) => OFFICIAL_SECTION_ORDER.includes(s.id));
+            if (!valid.some((s) => s.id === "Stockfit line")) {
+                valid.push({ id: "Stockfit line", name: "STOCKFIT LINE", sort_order: 65 });
+            }
             valid.sort((a, b) => {
                 const idxA = OFFICIAL_SECTION_ORDER.indexOf(a.id);
                 const idxB = OFFICIAL_SECTION_ORDER.indexOf(b.id);
@@ -632,7 +636,7 @@ export default function MQAASettingsModal({
                                         <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${
                                             formMode === "normal" ? "bg-indigo-700 text-white" : "bg-slate-100 text-slate-600"
                                         }`}>
-                                            9 Section
+                                            10 Section
                                         </span>
                                     </button>
 
@@ -650,7 +654,7 @@ export default function MQAASettingsModal({
                                         <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${
                                             formMode === "re_audit" ? "bg-amber-700 text-white" : "bg-amber-100 text-amber-800"
                                         }`}>
-                                            10 Section
+                                            11 Section
                                         </span>
                                     </button>
                                 </div>

@@ -134,18 +134,18 @@ export async function exportReAuditExcel({
         }
     });
 
-    // Overall Row 25
+    // Overall Row 26
     if (prevCount > 0) {
-        sheetXml = setCell(sheetXml, "D25", prevSum / prevCount, "num");
+        sheetXml = setCell(sheetXml, "D26", prevSum / prevCount, "num");
     }
     if (previousRatings["OVERALL"]) {
-        sheetXml = setCell(sheetXml, "E25", previousRatings["OVERALL"], "inlineStr");
+        sheetXml = setCell(sheetXml, "E26", previousRatings["OVERALL"], "inlineStr");
     }
     if (presentRatings["OVERALL"]) {
-        sheetXml = setCell(sheetXml, "G25", presentRatings["OVERALL"], "inlineStr");
+        sheetXml = setCell(sheetXml, "G26", presentRatings["OVERALL"], "inlineStr");
     }
     if (trends["OVERALL"]) {
-        sheetXml = setCell(sheetXml, "H25", trends["OVERALL"], "inlineStr");
+        sheetXml = setCell(sheetXml, "H26", trends["OVERALL"], "inlineStr");
     }
 
     // 3. Detail rows for each Section
@@ -156,16 +156,22 @@ export async function exportReAuditExcel({
         const criteriaItems = MQAA_RE_AUDIT_CRITERIA[sec.id]?.items || [];
 
         const scoredByRow = {};
+        const scoredBySubNo = {};
         secItems.forEach((it) => {
             if (it.excelRow) scoredByRow[it.excelRow] = it;
-            if (it.no) scoredByRow[String(it.no).replace(/\*/g, "").trim()] = it;
+            if (it.no) {
+                const cleanNo = String(it.no).replace(/\*/g, "").trim();
+                scoredByRow[cleanNo] = it;
+                scoredBySubNo[cleanNo.replace(/^\d+\./, "")] = it;
+            }
         });
 
         for (const crit of criteriaItems) {
             const targetRow = crit.excelRow;
             if (!targetRow) continue;
 
-            const scored = scoredByRow[targetRow] || scoredByRow[String(crit.no).replace(/\*/g, "").trim()];
+            const cleanCritNo = String(crit.no).replace(/\*/g, "").trim();
+            const scored = scoredByRow[targetRow] || scoredByRow[cleanCritNo] || scoredBySubNo[cleanCritNo.replace(/^\d+\./, "")];
             if (!scored) continue;
 
             // Col H: Audit Score

@@ -15,6 +15,7 @@ function normalizeSectionName(sec) {
     if (decoded === "Molding") return "Moulding (Hot-Press)";
     if (decoded === "Leanline_DC") return "Lean line DC";
     if (decoded === "Leanline_Molded") return "Lean line Molded";
+    if (decoded === "Stockfit" || decoded === "Stockfit_line") return "Stockfit line";
     if (decoded === "Cutting_Die_Warehouse") return "Cutting Die and Board Managemen";
     if (decoded === "Logo_Warehouse") return "Logo WIP Inventory Management";
     return decoded;

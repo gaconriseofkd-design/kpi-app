@@ -12,6 +12,7 @@ const OFFICIAL_SECTION_ORDER = [
     "Moulding (Hot-Press)",
     "Lean line DC",
     "Lean line Molded",
+    "Stockfit line",
     "Logo WIP Inventory Management",
     "Cutting Die and Board Managemen",
     "Laboratory"
@@ -41,6 +42,9 @@ export default function MQAAPatrolSelection() {
 
         if (data) {
             const valid = data.filter((s) => OFFICIAL_SECTION_ORDER.includes(s.id));
+            if (!valid.some((s) => s.id === "Stockfit line")) {
+                valid.push({ id: "Stockfit line", name: "STOCKFIT LINE", sort_order: 65 });
+            }
             valid.sort((a, b) => {
                 const idxA = OFFICIAL_SECTION_ORDER.indexOf(a.id);
                 const idxB = OFFICIAL_SECTION_ORDER.indexOf(b.id);
@@ -157,7 +161,7 @@ export default function MQAAPatrolSelection() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {sections.map((s, idx) => {
                     const isWarehouse = s.id.includes("Warehouse");
-                    const isLab = s.id === "Laboratory";
+                    const isLab = s.id === "Laboratory" || s.id === "Stockfit line";
 
                     return (
                         <button

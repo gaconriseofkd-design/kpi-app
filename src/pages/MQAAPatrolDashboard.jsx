@@ -21,6 +21,7 @@ function normalizeSectionKey(sec) {
     if (s === "Molding" || s === "Moulding (Hot-Press)") return "Moulding (Hot-Press)";
     if (s === "Leanline_DC" || s === "Lean line DC") return "Lean line DC";
     if (s === "Leanline_Molded" || s === "Lean line Molded") return "Lean line Molded";
+    if (s === "Stockfit" || s === "Stockfit line" || s === "Stockfit_line") return "Stockfit line";
     if (s === "Cutting_Die_Warehouse" || s === "Cutting Die and Board Managemen") return "Cutting Die and Board Managemen";
     if (s === "Logo_Warehouse" || s === "Logo WIP Inventory Management") return "Logo WIP Inventory Management";
     if (s === "Laboratory") return "Laboratory";

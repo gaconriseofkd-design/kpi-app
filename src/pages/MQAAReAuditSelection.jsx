@@ -235,7 +235,7 @@ export default function MQAAReAuditSelection() {
                 </div>
             </div>
 
-            {/* 10 Sections Grid */}
+            {/* 11 Sections Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {MQAA_RE_AUDIT_SECTIONS.map((sec, idx) => {
                     const criteriaList = MQAA_RE_AUDIT_CRITERIA[sec.id]?.items || [];
@@ -245,8 +245,9 @@ export default function MQAAReAuditSelection() {
                     const perf = log ? Number(log.overall_performance) : null;
                     const isPassed = perf !== null && perf >= targetScore;
 
-                    // Tag specific sections that were split
+                    // Tag specific sections that were split or newly added
                     const isSplit = ["Cutting Pairs", "Logo Printing", "Packing"].includes(sec.id);
+                    const isNew = sec.id === "Stockfit line";
 
                     return (
                         <div
@@ -269,6 +270,11 @@ export default function MQAAReAuditSelection() {
                                         {isSplit && (
                                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
                                                 Tách riêng
+                                            </span>
+                                        )}
+                                        {isNew && (
+                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                Mục mới
                                             </span>
                                         )}
                                     </div>
